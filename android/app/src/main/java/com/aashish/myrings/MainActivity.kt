@@ -1,7 +1,5 @@
 package com.aashish.myrings
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -14,7 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.aashish.myrings.service.RingService
 import com.aashish.myrings.ui.AppViewModel
 import com.aashish.myrings.ui.MyRingsApp
@@ -23,10 +20,9 @@ import com.aashish.myrings.ui.MyRingsTheme
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
 
-    private val needed = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.POST_NOTIFICATIONS)
+    private val needed = BlePermissions.toRequest()
 
-    private fun hasBluetooth() = listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
-        .all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
+    private fun hasBluetooth() = BlePermissions.canUseRings(this)
 
     override fun onResume() {
         super.onResume()
@@ -61,7 +57,7 @@ private fun PermissionScreen(onRequest: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Text("Bluetooth access needed", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
-        Text("My Rings talks to your ring over Bluetooth. Nothing is sent to the internet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(BlePermissions.explanation, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(20.dp))
         Button(onClick = onRequest) { Text("Allow") }
     }

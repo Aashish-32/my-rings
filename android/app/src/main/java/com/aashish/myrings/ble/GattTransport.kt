@@ -13,6 +13,7 @@ import android.content.IntentFilter
 import android.os.Build
 import android.os.ParcelUuid
 import android.util.Log
+import com.aashish.myrings.BlePermissions
 import com.aashish.myrings.protocol.Gatt
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
@@ -140,6 +141,8 @@ class GattTransport private constructor(
         /** Scan for Oura rings (filtered on the Oura GATT service) until [timeoutMs] or until [stopWhen] matches. */
         suspend fun scan(ctx: Context, timeoutMs: Long = 10_000, stopWhen: (ScanHit) -> Boolean = { false }): List<ScanHit> {
             val scanner = adapter?.bluetoothLeScanner ?: throw BleException("Bluetooth is off")
+            if (BlePermissions.scanBlockedByLocationOff(ctx))
+                throw BleException("Turn on Location to find the ring: Android 10 and 11 only show Bluetooth devices while Location is on (the app never reads your location)")
             val hits = LinkedHashMap<String, ScanHit>()
             val found = CompletableDeferred<Unit>()
             val cb = object : ScanCallback() {
