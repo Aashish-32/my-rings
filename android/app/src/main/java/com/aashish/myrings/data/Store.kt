@@ -192,10 +192,9 @@ class Store(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "myrings.db
             }
             // moves the cursor only: a saved batch is not a finished sync, so a sync that fails later must not look like it succeeded.
             // touchSync() sets the sync time once the whole drain is done. 0 means "never" (shown as such by rings()).
-            db.execSQL(
-                "insert into sync_state(serial, next_cursor, last_sync_unix) values(?,?,0) on conflict(serial) do update set next_cursor=excluded.next_cursor",
-                arrayOf(serial, nextCursor)
-            )
+            // Two statements, not "on conflict … do update": that upsert needs SQLite 3.24, and Android 10 ships 3.22.
+            db.execSQL("insert or ignore into sync_state(serial, next_cursor, last_sync_unix) values(?,?,0)", arrayOf(serial, nextCursor))
+            db.execSQL("update sync_state set next_cursor=? where serial=?", arrayOf(nextCursor, serial))
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -204,10 +203,9 @@ class Store(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "myrings.db
     }
 
     @Synchronized fun touchSync(serial: String) {
-        writableDatabase.execSQL(
-            "insert into sync_state(serial, next_cursor, last_sync_unix) values(?,?,?) on conflict(serial) do update set last_sync_unix=excluded.last_sync_unix",
-            arrayOf(serial, cursor(serial), now)
-        )
+        val db = writableDatabase // no SQLite upsert on Android 10 (3.22), see commitBatch
+        db.execSQL("insert or ignore into sync_state(serial, next_cursor, last_sync_unix) values(?,?,?)", arrayOf(serial, cursor(serial), now))
+        db.execSQL("update sync_state set last_sync_unix=? where serial=?", arrayOf(now, serial))
     }
 
     // ---- reading events ----
